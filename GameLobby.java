@@ -1,0 +1,158 @@
+import java.util.ArrayList;
+import java.util.List;
+
+interface Player {
+    void joinGame();
+    void leaveGame();
+    void sendMessage(String message);
+    void receiveMessage(String message);
+    String getPlayerType();
+    String getName();
+}
+
+abstract class AbstractPlayer implements Player {
+    protected String name;
+    protected GameLobby lobby;
+
+    public AbstractPlayer(String name, GameLobby lobby) {
+        this.name = name;
+        this.lobby = lobby;
+    }
+
+    @Override
+    public void sendMessage(String message) {
+        if (!getPlayerType().equals("Spectator")) {
+            System.out.println("[" + name + "] sends: \"" + message + "\"");
+        }
+        lobby.sendMessage(message, this);
+    }
+
+    @Override
+    public void receiveMessage(String message) {
+        System.out.println("[" + name + "] received: \"" + message + "\"");
+    }
+
+    @Override
+    public String getName() {
+        return name;
+    }
+
+    public abstract String getPlayerType();
+}
+
+class HumanPlayer extends AbstractPlayer {
+    public HumanPlayer(String name, GameLobby lobby) {
+        super(name, lobby);
+    }
+
+    @Override
+    public void joinGame() {
+        lobby.registerPlayer(this);
+        System.out.println("[GameLobby] HumanPlayer " + name + " has joined the lobby.");
+    }
+
+    @Override
+    public void leaveGame() {
+        lobby.removePlayer(this);
+        System.out.println("[GameLobby] HumanPlayer " + name + " has left the lobby.");
+    }
+
+    @Override
+    public String getPlayerType() {
+        return "HumanPlayer";
+    }
+}
+
+class AIPlayer extends AbstractPlayer {
+    public AIPlayer(String name, GameLobby lobby) {
+        super(name, lobby);
+    }
+
+    @Override
+    public void joinGame() {
+        lobby.registerPlayer(this);
+        System.out.println("[GameLobby] AIPlayer " + name + " has joined the lobby.");
+    }
+
+    @Override
+    public void leaveGame() {
+        lobby.removePlayer(this);
+        System.out.println("[GameLobby] AIPlayer " + name + " has left the lobby.");
+    }
+
+    @Override
+    public String getPlayerType() {
+        return "AIPlayer";
+    }
+}
+
+class Spectator extends AbstractPlayer {
+    public Spectator(String name, GameLobby lobby) {
+        super(name, lobby);
+    }
+
+    @Override
+    public void joinGame() {
+        lobby.registerPlayer(this);
+        System.out.println("[GameLobby] Spectator " + name + " has joined the lobby.");
+    }
+
+    @Override
+    public void leaveGame() {
+        lobby.removePlayer(this);
+        System.out.println("[GameLobby] Spectator " + name + " has left the lobby.");
+    }
+
+    @Override
+    public String getPlayerType() {
+        return "Spectator";
+    }
+}
+
+class GameLobby {
+    private List<Player> players = new ArrayList<>();
+
+    public void registerPlayer(Player player) {
+        players.add(player);
+    }
+
+    public void removePlayer(Player player) {
+        players.remove(player);
+    }
+
+    public void sendMessage(String message, Player sender) {
+        if (sender.getPlayerType().equals("Spectator")) {
+            System.out.println("[GameLobby] Spectators cannot send messages.");
+            return;
+        }
+        
+        System.out.println("[GameLobby] Message from " + sender.getName() + ": \"" + message + "\"");
+        
+        for (Player player : players) {
+            if (player != sender) {
+                player.receiveMessage(message);
+            }
+        }
+    }
+
+    public void startMatch() {
+        int playerCount = 0;
+        StringBuilder playerList = new StringBuilder();
+        
+        for (Player player : players) {
+            if (!player.getPlayerType().equals("Spectator")) {
+                playerCount++;
+                if (playerList.length() > 0) {
+                    playerList.append(", ");
+                }
+                playerList.append(player.getName());
+            }
+        }
+
+        if (playerCount < 2) {
+            System.out.println("[GameLobby] Not enough players to start a match.");
+        } else {
+            System.out.println("[GameLobby] Starting game with players: " + playerList.toString());
+        }
+    }
+}
